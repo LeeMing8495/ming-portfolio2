@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" fill="none">
+  <defs><linearGradient id="background" x1="80" y1="0" x2="720" y2="1000" gradientUnits="userSpaceOnUse"><stop stop-color="#edf0f3"/><stop offset="1" stop-color="#cbd2da"/></linearGradient><linearGradient id="figure" x1="400" y1="280" x2="400" y2="980" gradientUnits="userSpaceOnUse"><stop stop-color="#a9b3c0"/><stop offset="1" stop-color="#778596"/></linearGradient></defs>
+  <rect width="800" height="1000" fill="url(#background)"/>
+  <rect x="54" y="54" width="692" height="892" rx="3" stroke="#ffffff" stroke-opacity=".55"/>
+  <circle cx="400" cy="385" r="125" fill="url(#figure)"/>
+  <path d="M132 1000V856c0-148 120-268 268-268s268 120 268 268v144" fill="url(#figure)"/>
+  <path d="M92 156V92h64M644 92h64v64M92 844v64h64M644 908h64v-64" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/>
+  <rect x="299" y="130" width="202" height="32" rx="16" fill="#ffffff" fill-opacity=".55"/>
+  <text x="400" y="151" text-anchor="middle" fill="#526071" font-family="Arial,sans-serif" font-size="13" letter-spacing="3">PHOTO PLACEHOLDER</text>
+</svg>

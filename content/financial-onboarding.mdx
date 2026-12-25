@@ -1,0 +1,226 @@
+---
+title: "Reducing Friction in Financial Onboarding"
+summary: "How better workflow design, reliable third-party integrations, and clear verification states helped reduce signup time by 60% and manual review work by 40%."
+publishedAt: "2026-10-26"
+draft: false
+author: "Lee Ming"
+tags: ["Fintech", "Backend Engineering", "Product Delivery"]
+image: "/images/blog/financial-onboarding.jpg"
+imageAlt: "A laptop displaying an analytics dashboard on a reflective table"
+imageCredit: "Unsplash"
+imageSource: "https://images.unsplash.com/photo-1460925895917-afdab827c52f"
+---
+
+Financial onboarding often looks simple from the outside. Users create an account, verify their details, connect a bank account, and get started.
+
+Behind the scenes, however, each step may involve different services, security checks, and business rules. A failed verification, delayed provider response, or unclear error message can turn a short signup process into a frustrating experience.
+
+In a financial onboarding project I worked on, integrating one-time password (OTP) verification, identity checks, and bank account linking helped achieve **a reported 60% reduction in signup time and 40% less manual review work**.
+
+Those figures describe the project's reported outcomes. The precise measurement period, sample size, and evaluation method aren't available here, so they shouldn't be treated as independently verified benchmarks.
+
+The most valuable lesson wasn't about adding more automation. It was about making each step reliable, reducing unnecessary work, and giving users a clear path forward.
+
+This article shares the engineering principles behind that approach without exposing the original application's internal implementation.
+
+## 1. Understand where users get stuck
+
+Before improving an onboarding flow, I want to understand what makes it difficult in the first place.
+
+The problem isn't always the number of screens. A short form can still create a poor experience if users must repeat information, wait without feedback, or contact support whenever something goes wrong.
+
+I generally start by looking at three areas:
+
+- **User experience:** Where do users stop, retry, or abandon the process?
+- **System behavior:** Which API calls, verification services, or external dependencies introduce delays?
+- **Operational workload:** Which problems require manual review, and could the application handle them more clearly?
+
+These questions help separate problems caused by interface design from those caused by backend architecture or external services.
+
+For example, if an identity provider takes longer than expected, removing a frontend loading animation won't solve the underlying issue.
+
+The application needs to handle that delay properly and communicate the current state.
+
+The goal is not simply to reduce the number of steps. It's to **remove unnecessary friction without weakening the checks that financial onboarding requires**.
+
+## 2. Treat onboarding as a stateful workflow
+
+One of the most important design decisions is how the application tracks progress.
+
+I prefer treating onboarding as a series of independent but connected steps, each with a clear status and a set of valid transitions.
+
+A simplified model might look like this:
+
+| Step                  | Possible states                                  |
+| --------------------- | ------------------------------------------------ |
+| Contact verification  | Pending, Verified, Expired                       |
+| Identity verification | Not Started, Pending, Completed, Review Required |
+| Bank linking          | Not Started, Pending, Linked, Action Required    |
+| Application review    | Not Required, Queued, Approved, Rejected         |
+
+Each step has a different meaning.
+
+A successful OTP check confirms access to a phone number or email address. It does not automatically prove someone's identity.
+
+Similarly, linking a bank account doesn't necessarily mean the applicant has completed every required identity or compliance check.
+
+These distinctions should exist in the backend data model.
+
+The server should determine which steps are complete and which action is allowed next. The frontend should display that information rather than control the verification state itself.
+
+This also makes the workflow easier to maintain as requirements change.
+
+If a new verification step is introduced, it can be added without rebuilding the entire signup process around a single boolean flag.
+
+## 3. Make it easy to stop and continue later
+
+Users don't always complete onboarding in one session.
+
+They may close the browser, lose their connection, switch devices, or need more time to provide the required information.
+
+A good onboarding system should handle these situations without forcing users to start again.
+
+The application should save completed steps and restore the user's progress after authentication.
+
+For example, if someone has already verified their contact information but hasn't linked a bank account, they should return directly to the bank-linking step.
+
+There's no reason to repeat a verification that is still valid.
+
+Clear error messages also make a difference.
+
+Compare these two messages:
+
+**Unhelpful:** "Verification failed."
+
+**Better:** "Your verification code has expired. Please request a new code."
+
+The second message explains the problem and tells the user what to do next.
+
+Of course, authentication errors must not reveal sensitive account information. Rate limiting, secure recovery flows, and careful error handling are essential.
+
+[OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+
+For me, a reliable onboarding experience is one where users always understand **what has been completed, what is still pending, and what they need to do next**.
+
+## 4. Handle third-party integrations carefully
+
+Financial onboarding often depends on external services for identity verification and bank account linking.
+
+These integrations introduce challenges that don't always appear during local development.
+
+Requests can time out. Providers may respond slowly. Webhooks can arrive more than once, and users may leave the page before an operation finishes.
+
+The backend needs to handle these cases without creating inconsistent application states.
+
+A successful redirect to the application doesn't necessarily mean the external process has completed successfully.
+
+Instead, the application should confirm the result using the provider's documented server-side mechanism.
+
+When a provider supports webhooks, the integration should verify their authenticity and process events safely.
+
+**Idempotency is especially important.**
+
+If the same webhook arrives twice, processing it should not create duplicate onboarding records or trigger the same completion action multiple times.
+
+I would also associate each verification attempt with a unique identifier.
+
+That helps prevent a delayed response from an older attempt from overwriting a newer result.
+
+For example, if a user starts a new identity verification after an earlier attempt times out, a late response from the first attempt should not silently replace the current state.
+
+These situations are easy to overlook, but they can create difficult production bugs if the system assumes every request completes in the expected order.
+
+The safest approach is to make state transitions explicit and treat external responses as information that must be validated and reconciled.
+
+## 5. Automate routine cases, not every decision
+
+Reducing manual review work doesn't mean removing human oversight.
+
+In financial systems, some cases genuinely need investigation.
+
+The opportunity is to make sure reviewers spend their time on cases that require judgment rather than routine data collection or missing information.
+
+A useful review workflow should provide:
+
+- The current onboarding status.
+- The specific step that needs attention.
+- Relevant verification references.
+- A clear history of previous attempts.
+- The information needed to make a decision.
+
+This reduces the need for reviewers to search across multiple systems or ask engineers to investigate every unclear result.
+
+Routine cases can move forward when their required checks are satisfied. Exceptions can be routed to an appropriate review queue.
+
+Manual decisions should also be recorded with the reviewer, reason, and timestamp.
+
+And importantly, reviewers should only have access to the information their roles require.
+
+This creates a better balance between automation, operational efficiency, and accountability.
+
+In the reported project results, manual review work was reduced by **40%**. Without the underlying measurement details, I wouldn't interpret that as a specific reduction in case volume or minutes per case.
+
+The broader lesson is that good automation should reduce repetitive work while keeping important decisions visible and controlled.
+
+## 6. Measure the full onboarding experience
+
+Improving performance requires more than measuring API response times.
+
+An onboarding API might respond in 100 milliseconds while the user still waits several minutes for an external identity check.
+
+That's why I look at the entire journey.
+
+Useful metrics include:
+
+- **Signup completion time:** Time from the defined start of onboarding to successful completion.
+- **Completion rate:** Percentage of users who finish the process.
+- **Abandonment rate:** Where users leave before completing onboarding.
+- **Verification failure rate:** How often checks fail, expire, or require another attempt.
+- **Manual review volume:** How many cases require human intervention.
+- **Review turnaround time:** How long those cases remain unresolved.
+
+It's also important to compare similar groups of users.
+
+A change in verification rules, provider response times, or applicant characteristics can affect the results even when the application hasn't changed.
+
+The reported **60% reduction in signup time** was a meaningful outcome, but speed should never be considered in isolation.
+
+A faster process that produces more errors or sends incorrect cases forward isn't an improvement.
+
+The real goal is to reduce unnecessary waiting and repeated work while maintaining correct verification decisions.
+
+## 7. Test the failures that happen in production
+
+Happy-path testing is rarely enough for financial onboarding.
+
+The more interesting bugs often appear when users and external systems behave unexpectedly.
+
+Some scenarios I consider particularly important are:
+
+- A verification code expires while the user is entering it.
+- A user submits the same request multiple times.
+- The network disconnects during bank linking.
+- An external provider returns a timeout after completing an operation.
+- A webhook arrives twice or out of order.
+- A user resumes onboarding from another device.
+- A reviewer updates a case while an automated retry is running.
+
+These tests help reveal race conditions, duplicate operations, and inconsistent state transitions.
+
+I also want to verify that sensitive data is protected, users cannot access another account's onboarding records, and internal error messages don't expose information that belongs only in operational logs.
+
+For workflows involving money, identity, or personal information, **correctness and security are part of the user experience**, not separate concerns.
+
+## Final thoughts
+
+Reducing friction in financial onboarding isn't simply about making forms shorter or APIs faster.
+
+It's about understanding how users move through the process and designing the system to handle both expected and unexpected situations.
+
+In the project I worked on, bringing contact verification, identity checks, and bank linking into a more connected workflow was associated with a **60% reduction in signup time and 40% less manual review work**.
+
+The broader engineering lessons are straightforward: keep workflow states explicit, make integrations resilient, allow users to resume safely, and give reviewers the context they need.
+
+Most importantly, measure improvements across the full journey without sacrificing security or correctness.
+
+**Good onboarding makes complex verification feel simple to users while keeping the underlying system reliable, secure, and accountable.**

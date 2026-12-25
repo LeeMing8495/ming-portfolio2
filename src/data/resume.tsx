@@ -37,7 +37,7 @@ export const DATA = {
   email: "leeming8495@gmail.com",
   schedulingUrl: "",
   contact: {
-    phone: "+95 9670437189",
+    phone: "+95 9682981848",
     location: "Yangon, Myanmar",
     timezone: "UTC+6:30",
     status: "OPEN TO REMOTE WORK",

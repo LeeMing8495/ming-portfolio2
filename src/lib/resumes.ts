@@ -9,7 +9,7 @@ export const resumes = DATA.resumes.map((resume) => ({
 
 export function isResumeAvailable(file: string) {
   return (
-    /^\/resumes\/[a-z0-9-]+\.pdf$/.test(file) &&
+    /^\/(?:resumes\/)?[a-zA-Z0-9_-]+\.pdf$/.test(file) &&
     existsSync(path.join(process.cwd(), "public", file))
   );
 }

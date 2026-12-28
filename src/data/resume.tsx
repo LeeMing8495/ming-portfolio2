@@ -55,7 +55,7 @@ export const DATA = {
   resumes: [
     {
       title: "Senior Engineer",
-      file: "/resumes/applied-ai-engineer.pdf",
+      file: "/Lee_Ming_CV.pdf",
       primary: true,
     },
   ],
